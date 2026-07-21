@@ -58,7 +58,7 @@ class Settings(BaseSettings):
 
     @property
     def sqlite_url(self) -> str:
-        return f"sqlite:///{self.swlite_db_path}"
+        return f"sqlite:///{self.sqlite_db_path}"
 
 @lru_cache
 def get_settings() -> Settings:
