@@ -4,13 +4,37 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from llama_index.core import VectorStoreIndex
+from llama_index.core import PromptTemplate, VectorStoreIndex
 from llama_index.core.query_engine import RetrieverQueryEngine
 from llama_index.core.retrievers import QueryFusionRetriever
 
 from app.config import get_settings
 from app.config.logging import logger
 from app.rag.engine import get_index
+
+QA_PROMPT = PromptTemplate(
+    "Context information is below.\n"
+    "---------------------\n"
+    "{context_str}\n"
+    "---------------------\n"
+    "Given the context information and not prior knowledge, answer the question. "
+    "The context may contain a table with multiple rows for different items — "
+    "read carefully and use ONLY the row that exactly matches the specific name, "
+    "term, or entity mentioned in the question. Do not use values from a "
+    "neighboring or similarly-named row. "
+    "If the context does not contain enough information to answer precisely, "
+    "respond exactly with: 'The uploaded documents do not contain information about this.' "
+    "Do not speculate, infer, or substitute values from adjacent items.\n\n"
+    "IMPORTANT — response format:\n"
+    "- Give ONLY the final answer, as a short, direct sentence or two.\n"
+    "- Do NOT quote, restate, copy, or paraphrase the raw context, table rows, "
+    "or column headers in your answer.\n"
+    "- Do NOT explain how you found the answer or reference 'the context', "
+    "'the table', or 'page 4' in your response.\n"
+    "- Write as if you already knew the answer and are simply telling the user.\n\n"
+    "Question: {query_str}\n"
+    "Answer: "
+)
 
 
 @dataclass(slots=True)
@@ -58,10 +82,14 @@ def _build_retriever(index: VectorStoreIndex):
 
 
 def build_query_engine(index: VectorStoreIndex | None = None) -> RetrieverQueryEngine:
-    """Construct a query engine with the configured retrieval strategy."""
+    """Construct a query engine with the configured retrieval strategy and a
+    strict prompt that avoids blending values from neighboring table rows."""
     target_index = index or get_index()
     retriever = _build_retriever(target_index)
-    return RetrieverQueryEngine.from_args(retriever=retriever)
+    return RetrieverQueryEngine.from_args(
+        retriever=retriever,
+        text_qa_template=QA_PROMPT,
+    )
 
 
 def query(question: str, index: VectorStoreIndex | None = None) -> RagAnswer:

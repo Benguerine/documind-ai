@@ -43,6 +43,8 @@ def configure_llama_index() -> None:
         model=settings.ollama_model,
         base_url =settings.ollama_base_url,
         request_timeout=settings.ollama_request_timeout,
+        context_window=12288,
+        temperature=0.0,
     )
 
     LlamaSettings.node_parser = SentenceSplitter(
@@ -50,15 +52,15 @@ def configure_llama_index() -> None:
         chunk_overlap=settings.chunk_overlap,
     )
 
-    def _get_chroma_client() -> chromadb.ClientAPI:
-        global _chroma_client
-        if _chroma_client is None:
-                settings = get_settings()
-                _chroma_client = chromadb.PersistentClient(path=str(settings.chroma_path))
-        return _chroma_client
+def _get_chroma_client() -> chromadb.ClientAPI:
+            global _chroma_client
+            if _chroma_client is None:
+                    settings = get_settings()
+                    _chroma_client = chromadb.PersistentClient(path=str(settings.chroma_path))
+            return _chroma_client
         
         
-    def get_vector_store() -> ChromaVectorStore:
+def get_vector_store() -> ChromaVectorStore:
             """Return the ChromaDB-backed vector store for the configured collection."""
             settings = get_settings()
             client = _get_chroma_client()
@@ -66,7 +68,7 @@ def configure_llama_index() -> None:
             return ChromaVectorStore(chroma_collection=collection)
         
         
-    def get_index() -> VectorStoreIndex:
+def get_index() -> VectorStoreIndex:
             """Return (and lazily create) the singleton VectorStoreIndex bound to ChromaDB."""
             global _index
             with _lock:
@@ -80,14 +82,14 @@ def configure_llama_index() -> None:
             return _index
         
         
-    def reset_index_cache() -> None:
+def reset_index_cache() -> None:
             """Reset the in-memory index singleton (does not delete persisted data)."""
             global _index
             with _lock:
                 _index = None
         
-        
-    def collection_count() -> int:
+
+def collection_count() -> int:
             """Number of vectors currently stored in the collection."""
             settings = get_settings()
             client = _get_chroma_client()
@@ -95,5 +97,5 @@ def configure_llama_index() -> None:
             return collection.count()
         
         
-    def uploaded_documents_dir() -> Path:
+def uploaded_documents_dir() -> Path:
             return get_settings().upload_path
