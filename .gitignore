@@ -2,3 +2,4 @@
 __pycache__/
 log/
 app.db
+Chroma_db/
