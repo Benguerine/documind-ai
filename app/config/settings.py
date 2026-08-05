@@ -12,7 +12,7 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-        # Application
+    # Application
     app_name: str = "DocuMind AI"
     app_env: str = "development"
     log_level: str = "INFO"
@@ -52,6 +52,12 @@ class Settings(BaseSettings):
 
     @property
     def upload_path(self) -> Path:
+        path = Path(self.upload_dir)
+        path.mkdir(parents=True, exist_ok=True)
+        return path
+
+    @property
+    def chroma_path(self) -> Path:
         path = Path(self.chroma_persist_dir)
         path.mkdir(parents=True, exist_ok=True)
         return path
