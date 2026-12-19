@@ -5,9 +5,11 @@ from __future__ import annotations
 import json
 import time
 import uuid
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.config.logging import logger
 from app.database.models import ChatMessage
 from app.rag.query_engine import RagAnswer, query
@@ -18,13 +20,18 @@ def get_or_create_session_id(session_id: str | None) -> str:
 
 
 def ask_question(db: Session, session_id: str, question: str) -> tuple[ChatMessage, RagAnswer]:
-    """Run a RAG query, persist both the user question and assistant answer, return them."""
-    user_message = ChatMessage(session_id=session_id, role="user", content=question)
-    db.add(user_message)
-    db.commit()
+    """Run a RAG query and persist the question together with its answer.
 
+    Nothing is saved when the query fails: an unanswered question in the history would
+    be fed back to the next follow-up rewrite as if it had been answered.
+    """
+    turns = get_settings().history_turns
+    previous = get_history(db, session_id)[-2 * turns :]
+    history = [(m.role, m.content) for m in previous]
+
+    asked_at = datetime.now(UTC)  # before the query, so the question sorts first
     start = time.perf_counter()
-    rag_answer = query(question)
+    rag_answer = query(question, history=history)
     latency_ms = int((time.perf_counter() - start) * 1000)
 
     sources_payload = [
@@ -37,14 +44,18 @@ def ask_question(db: Session, session_id: str, question: str) -> tuple[ChatMessa
         for s in rag_answer.sources
     ]
 
+    user_message = ChatMessage(
+        session_id=session_id, role="user", content=question, created_at=asked_at
+    )
     assistant_message = ChatMessage(
         session_id=session_id,
         role="assistant",
         content=rag_answer.answer,
         sources_json=json.dumps(sources_payload),
         latency_ms=latency_ms,
+        created_at=max(datetime.now(UTC), asked_at + timedelta(microseconds=1)),
     )
-    db.add(assistant_message)
+    db.add_all([user_message, assistant_message])
     db.commit()
     db.refresh(assistant_message)
 
