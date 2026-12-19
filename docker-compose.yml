@@ -1,0 +1,35 @@
+services:
+  documind:
+    build:
+      context: .
+      args:
+        TORCH_INDEX_URL: ${TORCH_INDEX_URL:-https://download.pytorch.org/whl/cu128}
+    image: documind-ai:latest
+    container_name: documind
+    ports:
+      - "127.0.0.1:8000:8000" # reachable from this computer only
+    env_file:
+      - path: .env
+        required: false # model names, thresholds, devices...
+    environment:
+      # Override the paths and Ollama address from .env for the container
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      CHROMA_PERSIST_DIR: /data/chroma_db
+      SQLITE_DB_PATH: /data/app.db
+      UPLOAD_DIR: /data/uploaded_documents
+      LOG_DIR: /data/log
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # needed on Linux; built in on Docker Desktop
+    volumes:
+      - documind-data:/data
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+
+volumes:
+  documind-data:
