@@ -1,6 +1,6 @@
 # DocuMind AI
 
-A local **Retrieval-Augmented Generation (RAG)** app: upload your documents (PDF, DOCX, TXT,
+It's a local **Retrieval-Augmented Generation (RAG)** app: upload your documents (PDF, DOCX, TXT,
 Markdown) and ask questions about them in French, Arabic or English. Answers come only from your
 files, with numbered citations and the page each passage comes from. Everything runs on your
 machine (Ollama for the LLM, Hugging Face models for embeddings and reranking, ChromaDB and SQLite
@@ -13,6 +13,34 @@ coefficients, credits), mixed French/Arabic text, and long structured course des
 - Web interface: plain HTML/CSS/JavaScript in `web/`, served by the backend at `/`
 - Models: Ollama LLM `qwen3.5:4b`, embedder `Qwen/Qwen3-Embedding-0.6B`, reranker
   `BAAI/bge-reranker-v2-m3`
+- Docker: multi-stage, non-root image with GPU support (`Dockerfile`, `docker-compose.yml`)
+
+---
+
+## Screenshots
+
+Answers the app produced for a 90-page university programme (French) and the ResNet paper.
+
+**Start screen**: indexed documents, recent conversations, example questions in French and Arabic.
+
+![Start screen](img/home.png)
+
+**Answer with its sources**: every claim cites a passage; *3 sources* opens them with the
+matching page.
+
+![Answer with highlighted sources](img/answer-with-sources.png)
+
+**Lookup and syllabus questions** on the course catalog: one value for a coefficient, the full
+chapter list for a course programme.
+
+![Coefficient and syllabus answers](img/syllabus-answer.png)
+
+**On a phone**: the sidebar slides in from the menu button.
+
+<p>
+  <img src="img/mobile.png" alt="Conversation on a phone" width="300">
+  <img src="img/mobile-sidebar.png" alt="Sidebar on a phone" width="300">
+</p>
 
 ---
 
@@ -158,6 +186,49 @@ First run downloads (cached in `%USERPROFILE%\.cache\huggingface`):
 
 Data is stored in the project folder: `chroma_db\` (vectors), `app.db` (documents list, chat
 history, feedback), `uploaded_documents\` (your files) and `log\documind.log`.
+
+## Running with Docker
+
+The image holds the backend and the web interface. Ollama keeps running on your computer (it
+already uses the GPU there), and the container reaches it at `host.docker.internal:11434`.
+
+Requirements: Docker Desktop with the WSL 2 backend, a recent NVIDIA driver (GPU support in
+WSL 2 comes with it), and Ollama running with the model from `.env` pulled.
+
+```bat
+copy .env.example .env
+docker compose up -d --build
+docker compose logs -f
+```
+
+Open **http://localhost:8000**. The first build downloads about 3 GB of Python packages
+(PyTorch with CUDA); later builds reuse that layer and only copy the changed source. The image
+is about 6 GB, over 80% of it PyTorch's CUDA libraries; the CPU-only build below leaves them out. The first
+start downloads the embedder into the `documind-data` volume, so the container reports
+*healthy* only once it is loaded (`docker ps` shows the status).
+
+| What | Where |
+|---|---|
+| Documents, vectors, database, logs, model cache | volume `documind-data`, mounted at `/data` |
+| Settings | your `.env` (paths and Ollama address are set by `docker-compose.yml`) |
+| Port | `127.0.0.1:8000`: reachable from this computer only |
+
+Useful commands:
+
+```bat
+docker compose down
+docker compose up -d
+docker images documind-ai
+docker build -t documind-ai:cpu --build-arg TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu .
+```
+
+`docker compose down` keeps your data (add `-v` to delete the volume too). The CPU-only build
+needs no NVIDIA driver: set `EMBEDDING_DEVICE=cpu` and `RERANKER_DEVICE=cpu` in `.env` and remove
+the `deploy:` block from `docker-compose.yml`.
+
+**"Language model offline" in Docker only.** On Windows, Ollama accepts connections from this
+computer only by default. Allow the container: `setx OLLAMA_HOST 0.0.0.0`, quit and restart
+Ollama, and if Windows Firewall asks, allow **private networks only**.
 
 ### API
 
@@ -330,6 +401,9 @@ app/rag/engine.py        models, ChromaDB, BM25, reranker
 app/rag/query_engine.py  retrieval, gate, prompting, citations
 app/services/            upload and chat business logic
 web/                     index.html, style.css, app.js (served at /)
+images/                  screenshots used in this README
+Dockerfile               multi-stage image (builder + slim non-root runtime)
+docker-compose.yml       container with GPU, data volume, host Ollama
 scripts/eval_retrieval.py  retrieval evaluation
 tests/                   pytest suite
 ```
