@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import httpx
 from fastapi import APIRouter
+from fastapi.concurrency import run_in_threadpool
 
 from app import __version__
 from app.api.schemas import HealthResponse
@@ -27,7 +28,7 @@ async def health_check() -> HealthResponse:
         ollama_reachable = False
 
     try:
-        vector_count = collection_count()
+        vector_count = await run_in_threadpool(collection_count)  # Chroma is blocking
     except Exception:
         vector_count = 0
 
