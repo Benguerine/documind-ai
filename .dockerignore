@@ -1,0 +1,34 @@
+
+# data and secrets
+.env
+.env.*
+!.env.example
+app.db
+chroma_db/
+Chroma_db/
+uploaded_documents/
+log/
+eval/
+
+# Python and tool caches
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.venv/
+venv/
+
+# Editor, VCS and docs
+.git/
+.gitignore
+.vscode/
+.idea/
+images/
+img/
+tests/
+scripts/
+*.md
+Dockerfile
+.dockerignore
+docker-compose.yml
