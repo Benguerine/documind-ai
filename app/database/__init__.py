@@ -3,19 +3,18 @@ from app.database.session import SessionLocal, engine, get_db
 
 
 def init_db() -> None:
-    """Create all databse tables if they don't aleardy exist."""
+    """Create all database tables if they don't already exist."""
     Base.metadata.create_all(bind=engine)
 
 
 __all__ = [
     "Base",
     "ChatMessage",
-    "CocumentRecord",
-    "Feedback", 
+    "DocumentRecord",
+    "Feedback",
     "FeedbackValue",
-    "SessionLocal", 
-    "engine", 
+    "SessionLocal",
+    "engine",
     "get_db",
     "init_db",
-
 ]
