@@ -1,6 +1,12 @@
 .env
 __pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
 log/
 app.db
 Chroma_db/
+chroma_db/
 uploaded_documents/
+*.egg-info/
+.vscode/
