@@ -13,9 +13,12 @@ from app.services.chat_service import ask_question, get_history, get_or_create_s
 
 router = APIRouter(tags=["chat"])
 
+# Plain `def` routes: retrieval, the LLM call and SQLite are blocking, so FastAPI runs
+# them in its threadpool instead of on the event loop.
+
 
 @router.post("/chat", response_model=ChatResponse)
-async def chat(request: ChatRequest, db: Session = Depends(get_db)) -> ChatResponse:
+def chat(request: ChatRequest, db: Session = Depends(get_db)) -> ChatResponse:
     """Ask a question about the uploaded documents and receive an answer with sources."""
     session_id = get_or_create_session_id(request.session_id)
 
@@ -45,7 +48,7 @@ async def chat(request: ChatRequest, db: Session = Depends(get_db)) -> ChatRespo
 
 
 @router.get("/chat/history/{session_id}", response_model=list[ChatHistoryMessage])
-async def chat_history(session_id: str, db: Session = Depends(get_db)) -> list[ChatHistoryMessage]:
+def chat_history(session_id: str, db: Session = Depends(get_db)) -> list[ChatHistoryMessage]:
     """Retrieve the full chat history for a given session."""
     messages = get_history(db, session_id)
     result = []
