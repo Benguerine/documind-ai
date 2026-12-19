@@ -13,7 +13,7 @@ router = APIRouter(prefix="/feedback", tags=["feedback"])
 
 
 @router.post("", response_model=FeedbackResponse, status_code=status.HTTP_201_CREATED)
-async def submit_feedback(
+def submit_feedback(
     request: FeedbackRequest, db: Session = Depends(get_db)
 ) -> FeedbackResponse:
     """Submit thumbs up/down feedback for an assistant response."""
@@ -28,6 +28,6 @@ async def submit_feedback(
 
 
 @router.get("/summary")
-async def get_feedback_summary(db: Session = Depends(get_db)) -> dict[str, int]:
+def get_feedback_summary(db: Session = Depends(get_db)) -> dict[str, int]:
     """Return aggregate counts of helpful vs not-helpful feedback."""
     return feedback_summary(db)
